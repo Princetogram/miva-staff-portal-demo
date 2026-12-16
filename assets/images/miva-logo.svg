@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="mivaBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#09314F"/>
+      <stop offset="100%" stop-color="#0D436B"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#mivaBg)"/>
+  <path d="M14 46V18h7.5l10.5 16.2L42.5 18H50v28h-7V29.5L33.8 43h-3.6L21 29.5V46h-7z" fill="#FFFFFF"/>
+  <circle cx="50" cy="14" r="5" fill="#F44336"/>
+</svg>

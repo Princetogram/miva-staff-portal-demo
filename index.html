@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#071A2E">
+<title>Miva Open University — Staff Portal v2.0 (Interactive Demo)</title>
+<link rel="icon" href="./assets/images/miva-favicon.svg">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+:root {
+  --miva-navy-deep: #071A2E;
+  --miva-navy: #09314F;
+  --miva-crimson: #F44336;
+  --miva-amber: #D97706;
+  --miva-sky: #38BDF8;
+  --miva-emerald: #22C55E;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --bg-page: #071426;
+  --surface-card: rgba(15, 34, 58, 0.82);
+  --surface-solid: #10243E;
+  --surface-hover: rgba(24, 49, 82, 0.9);
+  --surface-topbar: rgba(10, 26, 46, 0.86);
+  --surface-input: rgba(7, 20, 38, 0.86);
+  --surface-subtle: rgba(56, 189, 248, 0.08);
+  --border: rgba(148, 163, 184, 0.18);
+  --border-strong: rgba(56, 189, 248, 0.35);
+  --txt: #F8FAFC;
+  --txt-2: #CBD5E1;
+  --muted: #94A3B8;
+  --shadow: 0 12px 32px rgba(2, 8, 20, 0.42);
+}
+html[data-theme="light"] {
+  --bg-page: #F4F7FB;
+  --surface-card: rgba(255, 255, 255, 0.92);
+  --surface-solid: #FFFFFF;
+  --surface-hover: #F8FAFC;
+  --surface-topbar: rgba(255, 255, 255, 0.9);
+  --surface-input: #FFFFFF;
+  --surface-subtle: rgba(9, 49, 79, 0.06);
+  --border: rgba(15, 23, 42, 0.10);
+  --border-strong: rgba(9, 49, 79, 0.25);
+  --txt: #0F172A;
+  --txt-2: #334155;
+  --muted: #64748B;
+  --shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
+  background: var(--bg-page); color: var(--txt); line-height: 1.55; min-height: 100vh;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+button, input, select, textarea { font-family: inherit; }
+button { cursor: pointer; }
+.hidden { display: none !important; }
+
+/* ── Pulse & Animations ─────────────────────────── */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.7); } 70% { box-shadow: 0 0 0 10px rgba(34,197,94,0); } 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); } }
+.pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: #22C55E; display: inline-block; animation: pulse 2s infinite; }
+
+/* ── Split-Screen Cinematic Login ───────────────── */
+.login-split { min-height: 100vh; display: grid; grid-template-columns: 1.15fr 0.85fr; background: #051120; color: #F8FAFC; }
+.login-hero {
+  padding: 44px 52px; display: flex; flex-direction: column; justify-content: space-between;
+  background: radial-gradient(circle at 18% 20%, rgba(56,189,248,0.22), transparent 45%),
+              radial-gradient(circle at 82% 78%, rgba(244,67,54,0.20), transparent 48%),
+              linear-gradient(150deg, #04101F 0%, #071A2E 52%, #09314F 100%);
+  border-right: 1px solid rgba(148,163,184,0.14);
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px;
+  background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.28); color: #7DD3FC; font-size: 0.78rem; font-weight: 600; width: fit-content;
+}
+.login-hero h2 { font-size: clamp(1.8rem, 3vw, 2.6rem); line-height: 1.15; font-weight: 800; margin: 18px 0 12px; }
+.login-hero p { color: #CBD5E1; max-width: 520px; font-size: 0.96rem; }
+.wat-box {
+  margin-top: 24px; padding: 16px 20px; border-radius: 14px; background: rgba(7,26,46,0.68);
+  border: 1px solid rgba(56,189,248,0.24); display: inline-flex; align-items: center; gap: 18px;
+}
+.wat-clock { font-family: ui-monospace, monospace; font-size: 1.6rem; font-weight: 800; color: #38BDF8; }
+.campus-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 14px; }
+.campus-pill {
+  display: flex; align-items: center; justify-content: space-between; padding: 11px 14px; border-radius: 12px;
+  background: rgba(15,34,58,0.7); border: 1px solid rgba(148,163,184,0.16);
+}
+.campus-pill strong { display: block; font-size: 0.85rem; }
+.campus-pill span { font-size: 0.72rem; color: #94A3B8; }
+.campus-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 0.7rem; font-weight: 700; color: #4ADE80; background: rgba(34,197,94,0.15); padding: 3px 8px; border-radius: 999px; }
+
+.login-pane { display: flex; align-items: center; justify-content: center; padding: 32px 24px; background: radial-gradient(circle at 50% 0%, rgba(9,49,79,0.38), transparent 65%), #071426; }
+.glass-card {
+  width: 100%; max-width: 440px; background: rgba(15,34,58,0.84); backdrop-filter: blur(20px);
+  border: 1px solid rgba(148,163,184,0.22); border-top: 3px solid var(--miva-crimson);
+  border-radius: 18px; padding: 32px 28px; box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+}
+.logo-mark { width: 54px; height: 54px; border-radius: 14px; background: var(--miva-navy); display: inline-flex; align-items: center; justify-content: center; overflow: hidden; margin-bottom: 10px; }
+.logo-mark img { width: 100%; height: 100%; object-fit: cover; }
+.fg { margin-bottom: 14px; }
+.fg label { display: block; font-size: 0.82rem; font-weight: 600; color: #E2E8F0; margin-bottom: 5px; }
+.fg input, .fg select, .fg textarea {
+  width: 100%; padding: 11px 13px; border-radius: 10px; border: 1.5px solid rgba(148,163,184,0.24);
+  background: rgba(7,20,38,0.8); color: #F8FAFC; font-size: 0.9rem; outline: none;
+}
+.fg input:focus { border-color: var(--miva-sky); box-shadow: 0 0 0 3px rgba(56,189,248,0.18); }
+.otp-boxes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 12px 0; }
+.otp-box {
+  height: 52px; text-align: center; font-size: 1.45rem; font-weight: 800; font-family: ui-monospace, monospace;
+  border-radius: 11px; border: 1.5px solid rgba(148,163,184,0.28); background: rgba(7,20,38,0.86); color: #F8FAFC;
+}
+.otp-box:focus { outline: none; border-color: var(--miva-sky); transform: translateY(-2px); }
+.otp-box.filled { border-color: #22C55E; }
+
+/* ── App Shell ──────────────────────────────────── */
+.app-shell { display: flex; min-height: 100vh; }
+.sidebar {
+  width: 256px; height: 100vh; position: fixed; top: 0; left: 0; z-index: 100;
+  background: linear-gradient(180deg, #061526 0%, #071A2E 60%, #092540 100%);
+  border-right: 1px solid rgba(255,255,255,0.08); color: #fff; display: flex; flex-direction: column;
+  transition: transform 0.28s var(--ease-out);
+}
+.sb-brand { display: flex; align-items: center; gap: 10px; padding: 18px 18px; border-bottom: 1px solid rgba(255,255,255,0.1); font-weight: 700; }
+.sb-brand img { width: 34px; height: 34px; border-radius: 8px; }
+.sb-nav { flex: 1; padding: 12px 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
+.sb-section { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #F59E0B; margin: 12px 10px 4px; }
+.nav-btn {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; border: none;
+  background: transparent; color: rgba(255,255,255,0.75); font-size: 0.86rem; font-weight: 500; text-align: left; width: 100%;
+  transition: all 0.16s ease;
+}
+.nav-btn:hover { background: rgba(255,255,255,0.08); color: #fff; transform: translateX(2px); }
+.nav-btn.active {
+  background: linear-gradient(90deg, rgba(244,67,54,0.24) 0%, rgba(56,189,248,0.09) 100%);
+  color: #fff; font-weight: 600; box-shadow: inset 3px 0 0 var(--miva-crimson);
+}
+.sb-foot { padding: 12px; border-top: 1px solid rgba(255,255,255,0.1); }
+
+.main-wrap { flex: 1; margin-left: 256px; display: flex; flex-direction: column; min-width: 0; }
+.topbar {
+  position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 16px;
+  padding: 14px 24px; background: var(--surface-topbar); backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--border);
+}
+.topbar-title h1 { font-size: 1.12rem; font-weight: 700; }
+.topbar-title p { font-size: 0.78rem; color: var(--muted); }
+.cmdk-btn {
+  flex: 1; max-width: 380px; display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+  border-radius: 11px; border: 1px solid var(--border); background: var(--surface-input); color: var(--muted); font-size: 0.83rem;
+}
+.cmdk-btn:hover { border-color: var(--border-strong); color: var(--txt); }
+.kbd { padding: 2px 6px; font-size: 0.68rem; font-weight: 700; font-family: ui-monospace, monospace; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 6px; }
+.icon-btn {
+  position: relative; background: var(--surface-input); border: 1px solid var(--border); color: var(--muted);
+  padding: 8px 10px; border-radius: 10px; display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 600;
+}
+.icon-btn:hover { color: var(--txt); border-color: var(--border-strong); }
+.bell-dot {
+  position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px; padding: 0 4px;
+  border-radius: 999px; background: var(--miva-crimson); color: #fff; font-size: 0.65rem; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+}
+.content { padding: 24px; flex: 1; }
+
+/* ── Shared Components ──────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 15px;
+  border-radius: 9px; border: none; background: var(--miva-navy); color: #fff; font-size: 0.83rem; font-weight: 600;
+  transition: transform 0.14s, box-shadow 0.18s;
+}
+.btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(9,49,79,0.3); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-crimson { background: var(--miva-crimson); }
+.btn-emerald { background: #16A34A; }
+.btn-outline { background: transparent; color: var(--txt); border: 1px solid var(--border-strong); }
+.btn-sm { padding: 6px 11px; font-size: 0.76rem; }
+
+.aurora {
+  position: relative; overflow: hidden; border-radius: 16px; padding: 22px 26px; margin-bottom: 22px;
+  background: linear-gradient(135deg, #071A2E 0%, #09314F 58%, #0D3E63 100%); color: #F8FAFC;
+  border: 1px solid rgba(56,189,248,0.25);
+}
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 22px; }
+.stat-card {
+  background: var(--surface-card); backdrop-filter: blur(14px); border: 1px solid var(--border);
+  border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow); animation: fadeUp 0.4s var(--ease-out) both;
+}
+.stat-card:hover { border-color: var(--border-strong); transform: translateY(-2px); transition: all 0.2s; }
+.stat-label { font-size: 0.76rem; color: var(--muted); }
+.stat-val { font-size: 1.55rem; font-weight: 800; margin-top: 4px; }
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-bottom: 20px; }
+.panel {
+  background: var(--surface-card); backdrop-filter: blur(14px); border: 1px solid var(--border);
+  border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; margin-bottom: 20px;
+}
+.panel-hd { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--border); }
+.panel-hd h3 { font-size: 0.96rem; font-weight: 700; }
+.panel-bd { padding: 16px 20px; }
+
+.badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+.b-green { background: rgba(34,197,94,0.16); color: #22C55E; }
+.b-amber { background: rgba(245,158,11,0.16); color: #F59E0B; }
+.b-red   { background: rgba(244,67,54,0.16); color: #F44336; }
+.b-sky   { background: rgba(56,189,248,0.16); color: #38BDF8; }
+.b-gray  { background: rgba(148,163,184,0.16); color: #94A3B8; }
+
+.tbl { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+.tbl th { text-align: left; padding: 10px 12px; font-size: 0.72rem; text-transform: uppercase; color: var(--muted); border-bottom: 1.5px solid var(--border); }
+.tbl td { padding: 11px 12px; border-bottom: 1px solid var(--border); color: var(--txt-2); vertical-align: middle; }
+.row-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.row-item:last-child { border-bottom: none; }
+.sub { font-size: 0.76rem; color: var(--muted); }
+.input-ctl { padding: 9px 11px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-input); color: var(--txt); font-size: 0.85rem; width: 100%; }
+
+/* ── Drawers, Command Palette & Toasts ──────────── */
+.backdrop { position: fixed; inset: 0; background: rgba(4,12,24,0.62); backdrop-filter: blur(6px); z-index: 1100; display: none; }
+.backdrop.open { display: block; }
+.drawer {
+  position: fixed; top: 0; right: 0; width: 420px; max-width: 100vw; height: 100vh; z-index: 1110;
+  background: var(--surface-solid); border-left: 1px solid var(--border); display: flex; flex-direction: column;
+  transform: translateX(100%); transition: transform 0.3s var(--ease-out);
+}
+.drawer.open { transform: translateX(0); }
+.cmdk-modal {
+  position: fixed; top: 10vh; left: 50%; transform: translateX(-50%); width: min(600px, calc(100vw - 24px));
+  background: var(--surface-solid); border: 1px solid var(--border-strong); border-radius: 16px;
+  box-shadow: 0 24px 70px rgba(0,0,0,0.55); z-index: 1200; overflow: hidden; display: none;
+}
+.cmdk-modal.open { display: block; animation: fadeUp 0.16s var(--ease-out); }
+.cmdk-item { display: flex; justify-content: space-between; padding: 10px 14px; border-radius: 9px; color: var(--txt); cursor: pointer; font-size: 0.86rem; }
+.cmdk-item:hover { background: var(--surface-subtle); color: var(--miva-sky); }
+.toast-stack { position: fixed; bottom: 20px; right: 20px; z-index: 1300; display: flex; flex-direction: column; gap: 8px; max-width: 340px; }
+.toast {
+  background: var(--surface-solid); color: var(--txt); border: 1px solid var(--border-strong); border-left: 4px solid var(--miva-sky);
+  border-radius: 11px; padding: 12px 15px; box-shadow: 0 12px 30px rgba(0,0,0,0.35); font-size: 0.83rem; animation: fadeUp 0.22s var(--ease-out);
+}
+.tab-pill { padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 0.74rem; font-weight: 600; }
+.tab-pill.active { background: var(--miva-navy); color: #fff; border-color: var(--miva-navy); }
+
+/* ── Mobile Nav ─────────────────────────────────── */
+.mobile-nav {
+  display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 95;
+  background: var(--surface-topbar); backdrop-filter: blur(18px); border-top: 1px solid var(--border);
+  grid-template-columns: repeat(5, 1fr); padding: 6px 4px;
+}
+.mobile-nav button { background: none; border: none; color: var(--muted); font-size: 0.68rem; font-weight: 600; padding: 6px 2px; }
+.mobile-nav button.active { color: var(--miva-sky); }
+.hamburger { display: none; background: none; border: none; color: var(--txt); font-size: 1.3rem; }
+
+@media (max-width: 960px) {
+  .login-split { grid-template-columns: 1fr; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .grid-2 { grid-template-columns: 1fr; }
+}
+@media (max-width: 768px) {
+  .hamburger { display: inline-block; }
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .main-wrap { margin-left: 0; }
+  .cmdk-btn { display: none; }
+  .mobile-nav { display: grid; }
+  .content { padding: 16px 14px 82px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     1. CINEMATIC SPLIT-SCREEN LOGIN & 6-BOX 2FA OTP
+     ═══════════════════════════════════════════════════════════════════════ -->
+<div id="loginView" class="login-split">
+  <section class="login-hero">
+    <div>
+      <div class="hero-badge"><span class="pulse-dot"></span> Miva Open University &middot; Staff Portal v2.0 Interactive Preview</div>
+      <h2>Unified Digital Campus for Academic &amp; Operations Excellence</h2>
+      <p>Experience geofenced 4-campus attendance radar, Executive BI analytics, NGN payslip inspector, 3D Digital Staff ID, interactive Org Chart, HR/IT Service Desk, and policy e-acknowledgement.</p>
+      <div class="wat-box">
+        <div class="wat-clock" id="loginClock">--:--:--</div>
+        <div>
+          <strong id="loginDate" style="display:block;font-size:0.86rem;">West Africa Time (WAT)</strong>
+          <span style="font-size:0.74rem;color:#94A3B8;">Africa/Lagos &middot; UTC+01:00</span>
+        </div>
+      </div>
+    </div>
+    <div>
+      <p style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.08em;color:#7DD3FC;font-weight:700;">Live Campus Geofence Network (150m Radius)</p>
+      <div class="campus-grid">
+        <div class="campus-pill"><div><strong>Abuja Main Campus</strong><span>Utako, FCT</span></div><span class="campus-tag"><span class="pulse-dot" style="width:6px;height:6px;"></span>Active</span></div>
+        <div class="campus-pill"><div><strong>Lagos Study Centre</strong><span>Yaba, Lagos</span></div><span class="campus-tag"><span class="pulse-dot" style="width:6px;height:6px;"></span>Active</span></div>
+        <div class="campus-pill"><div><strong>Port Harcourt Centre</strong><span>GRA Phase 3</span></div><span class="campus-tag"><span class="pulse-dot" style="width:6px;height:6px;"></span>Active</span></div>
+        <div class="campus-pill"><div><strong>Jos Study Centre</strong><span>Beach Road, Plateau</span></div><span class="campus-tag"><span class="pulse-dot" style="width:6px;height:6px;"></span>Active</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="login-pane">
+    <div class="glass-card">
+      <div style="text-align:center;margin-bottom:22px;">
+        <div class="logo-mark"><img src="./assets/images/miva-logo.svg" alt="Miva"></div>
+        <h1 style="font-size:1.35rem;">Staff Portal v2.0</h1>
+        <p style="font-size:0.84rem;color:#94A3B8;">Miva Open University &middot; Interactive Presentation</p>
+      </div>
+
+      <!-- Step 1 -->
+      <div id="stepCredentials">
+        <div class="fg">
+          <label>Select Demo Persona (Instant Autofill)</label>
+          <select id="demoRoleSelect" onchange="autofillDemoRole()">
+            <option value="super_admin">Super Admin &mdash; Prof. Tunde Adeyemi (Registrar)</option>
+            <option value="admin">HR Admin &mdash; Dr. Zainab Ibrahim (HR Director)</option>
+            <option value="hod">Head of Dept (HOD) &mdash; Dr. Emeka Okafor (Computing)</option>
+            <option value="staff">Academic Staff &mdash; Adaora Okonkwo (Senior Lecturer)</option>
+          </select>
+        </div>
+        <div class="fg"><label>Official Email</label><input type="email" id="loginEmail" value="registrar@miva.university"></div>
+        <div class="fg"><label>Password</label><input type="password" id="loginPass" value="Miva@Admin2026"></div>
+        <button class="btn" style="width:100%;padding:12px;" onclick="goToOtpStep()">Continue to 2FA Verification &rarr;</button>
+        <p style="text-align:center;font-size:0.74rem;color:#94A3B8;margin-top:14px;">Static client-side preview &middot; No real credentials or database required</p>
+      </div>
+
+      <!-- Step 2: 6-Box OTP -->
+      <div id="stepOtp" class="hidden">
+        <p style="text-align:center;font-size:0.86rem;color:#CBD5E1;margin-bottom:12px;">Enter the 6-digit verification code sent to <strong id="otpEmailLabel"></strong></p>
+        <div style="text-align:center;padding:10px;border-radius:10px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.3);margin-bottom:12px;">
+          <span style="font-size:0.76rem;color:#BAE6FD;">Presentation Code (click to autofill):</span><br>
+          <button type="button" onclick="fillDemoOtp('202600')" style="background:none;border:none;font-family:ui-monospace,monospace;font-size:1.5rem;font-weight:800;letter-spacing:8px;color:#F44336;margin-top:4px;">202600</button>
+        </div>
+        <div class="otp-boxes" id="otpBoxes">
+          <input class="otp-box" maxlength="1" inputmode="numeric"><input class="otp-box" maxlength="1" inputmode="numeric">
+          <input class="otp-box" maxlength="1" inputmode="numeric"><input class="otp-box" maxlength="1" inputmode="numeric">
+          <input class="otp-box" maxlength="1" inputmode="numeric"><input class="otp-box" maxlength="1" inputmode="numeric">
+        </div>
+        <button class="btn btn-emerald" style="width:100%;padding:12px;margin-top:8px;" onclick="completeDemoLogin()">Verify &amp; Enter Portal</button>
+        <div style="text-align:center;margin-top:12px;">
+          <button type="button" onclick="backToCreds()" style="background:none;border:none;color:#38BDF8;font-size:0.82rem;">&larr; Change Persona</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     2. MAIN PORTAL APPLICATION SHELL
+     ═══════════════════════════════════════════════════════════════════════ -->
+<div id="appView" class="app-shell hidden">
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-brand">
+      <img src="./assets/images/miva-logo.svg" alt="Miva">
+      <span>Miva Portal v2</span>
+    </div>
+    <nav class="sb-nav" id="sidebarNav">
+      <button class="nav-btn active" data-tab="overview" onclick="switchTab('overview')">Overview &amp; Geofence</button>
+      <button class="nav-btn" data-tab="analytics" onclick="switchTab('analytics')">Executive BI Studio</button>
+      <button class="nav-btn" data-tab="leave" onclick="switchTab('leave')">Leave Planner &amp; Approvals</button>
+      <div class="sb-section">HR &amp; People</div>
+      <button class="nav-btn" data-tab="payslips" onclick="switchTab('payslips')">NGN Payslip Inspector</button>
+      <button class="nav-btn" data-tab="digitalid" onclick="switchTab('digitalid')">3D Digital Staff ID</button>
+      <button class="nav-btn" data-tab="directory" onclick="switchTab('directory')">Directory &amp; Org Chart</button>
+      <div class="sb-section">Operations</div>
+      <button class="nav-btn" data-tab="helpdesk" onclick="switchTab('helpdesk')">HR &amp; IT Helpdesk</button>
+      <button class="nav-btn" data-tab="policies" onclick="switchTab('policies')">Policies &amp; E-Sign</button>
+    </nav>
+    <div class="sb-foot">
+      <button class="nav-btn" onclick="signOutDemo()">Sign Out / Switch Role</button>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <button class="hamburger" onclick="document.getElementById('sidebar').classList.toggle('open')">&#9776;</button>
+      <div class="topbar-title">
+        <h1 id="topbarGreeting">Welcome, Prof. Tunde Adeyemi</h1>
+        <p id="topbarMeta">Super Admin &middot; Abuja Main Campus (WAT)</p>
+      </div>
+      <button class="cmdk-btn" onclick="openCmdk()">
+        <span>Search staff, pages, actions...</span>
+        <span class="kbd" style="margin-left:auto;">Ctrl+K</span>
+      </button>
+      <div style="display:flex;gap:8px;align-items:center;margin-left:auto;">
+        <button class="icon-btn" onclick="toggleTheme()" id="themeBtn" title="Switch Dark / Light theme">Theme</button>
+        <button class="icon-btn" onclick="openNotifDrawer()" title="Notifications">
+          <span>Alerts</span>
+          <span class="bell-dot" id="notifBadge">4</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- TAB 1: OVERVIEW & LEAFLET GEOFENCE RADAR -->
+      <section id="tab-overview">
+        <div class="aurora" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+          <div>
+            <span class="badge b-sky" style="margin-bottom:6px;">Design System 2.0 &middot; Live Preview</span>
+            <h2 style="font-size:1.35rem;">Miva Open University &mdash; Multi-Campus Operations Hub</h2>
+            <p style="color:#CBD5E1;font-size:0.85rem;">Press <strong>Ctrl+K</strong> anywhere for the Command Palette, toggle Dark/Light mode, or test the 150m Geofence Radar below.</p>
+          </div>
+          <button class="btn btn-crimson" onclick="switchTab('analytics')">Open Executive BI &rarr;</button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label">Active Staff (4 Campuses)</div><div class="stat-val">11</div></div>
+          <div class="stat-card"><div class="stat-label">On Campus Right Now</div><div class="stat-val" style="color:#22C55E;">7</div></div>
+          <div class="stat-card"><div class="stat-label">Punctuality Rate (30d)</div><div class="stat-val" style="color:#38BDF8;">92%</div></div>
+          <div class="stat-card"><div class="stat-label">Monthly Gross Payroll</div><div class="stat-val" style="color:#F59E0B;">₦7.2M</div></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-hd">
+            <div style="display:flex;align-items:center;gap:8px;"><span class="pulse-dot"></span><h3>Interactive Campus Geofence Radar (Leaflet.js &middot; 150m Rings)</h3></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <span class="badge b-green" id="geoStatusBadge">Inside Abuja (14m) ✓</span>
+              <button class="btn btn-sm btn-outline" onclick="simulateGps(9.06438, 7.44265, 14)">Sim: Inside Abuja</button>
+              <button class="btn btn-sm btn-outline" onclick="simulateGps(9.06820, 7.44550, 22)">Sim: Outside (480m)</button>
+            </div>
+          </div>
+          <div class="panel-bd" style="display:grid;grid-template-columns:1.1fr 1.3fr 0.7fr;gap:18px;align-items:center;">
+            <div>
+              <div id="liveWatDash" style="font-family:ui-monospace,monospace;font-size:1.35rem;font-weight:800;color:var(--miva-sky);">--:--:-- WAT</div>
+              <p class="sub" style="margin-top:4px;">On-time cutoff 10:00 AM &middot; Punch-out opens 5:00 PM WAT</p>
+              <p id="punchMsg" style="margin:10px 0;font-weight:700;font-size:0.9rem;">Ready to punch in at Abuja Main Campus</p>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-emerald" id="demoPunchIn" onclick="demoPunch('in')">Punch In</button>
+                <button class="btn btn-outline" id="demoPunchOut" onclick="demoPunch('out')" disabled>Punch Out</button>
+              </div>
+            </div>
+            <div>
+              <div id="demoLeafletMap" style="height:220px;border-radius:12px;border:1px solid var(--border);z-index:1;"></div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+                <button class="tab-pill active" onclick="focusDemoCampus(9.0643,7.4426)">Abuja (4)</button>
+                <button class="tab-pill" onclick="focusDemoCampus(6.5095,3.3781)">Lagos (1)</button>
+                <button class="tab-pill" onclick="focusDemoCampus(4.8242,6.9936)">Port Harcourt (1)</button>
+                <button class="tab-pill" onclick="focusDemoCampus(9.9167,8.8833)">Jos (1)</button>
+              </div>
+            </div>
+            <div style="text-align:center;padding:14px;border-radius:12px;background:var(--surface-subtle);border:1px solid var(--border);">
+              <svg viewBox="0 0 80 80" width="84" height="84" style="transform:rotate(-90deg);">
+                <circle cx="40" cy="40" r="34" fill="none" stroke="var(--border)" stroke-width="7"></circle>
+                <circle cx="40" cy="40" r="34" fill="none" stroke="#22C55E" stroke-width="7" stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="17.1"></circle>
+              </svg>
+              <div style="margin-top:6px;font-weight:800;">92% On-Time</div>
+              <div class="sub">11-Day Attendance Streak</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: EXECUTIVE BI ANALYTICS STUDIO -->
+      <section id="tab-analytics" class="hidden">
+        <div class="panel">
+          <div class="panel-hd"><h3>Automated Anomaly Insights</h3><span class="badge b-amber">3 Active Signals</span></div>
+          <div class="panel-bd">
+            <div class="row-item"><div><span class="badge b-red">Recurring Lateness</span> <strong>Ibrahim Danladi (School of Computing &mdash; Jos)</strong><div class="sub">4 late check-ins (after 10:00 AM WAT) in the last 14 days.</div></div><span class="badge b-amber">Action</span></div>
+            <div class="row-item"><div><span class="badge b-red">Credential Expiry</span> <strong>Funke Adegoke &mdash; NMCN Public Health License</strong><div class="sub">Expires in 15 days &mdash; renewal reminder queued.</div></div><span class="badge b-amber">15d left</span></div>
+            <div class="row-item"><div><span class="badge b-amber">Geofence Integrity</span> <strong>1 GPS Punch Flagged for Review</strong><div class="sub">0m GPS accuracy reading detected on Utako Campus &mdash; awaiting HR review.</div></div><span class="badge b-sky">Review</span></div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="panel"><div class="panel-hd"><h3>Attendance Trend (On-Time vs Late)</h3></div><div class="panel-bd"><div id="chartAttTrend" style="min-height:260px;"></div></div></div>
+          <div class="panel"><div class="panel-hd"><h3>Monthly Payroll Cost Distribution (₦ NGN)</h3></div><div class="panel-bd"><div id="chartPayroll" style="min-height:260px;"></div></div></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: VISUAL LEAVE PLANNER & APPROVALS -->
+      <section id="tab-leave" class="hidden">
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-hd"><h3>Live Leave Balance Simulator</h3><span class="badge b-green" id="simEscBadge">HOD Direct Approval</span></div>
+            <div class="panel-bd">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+                <div><label class="sub">Leave Type</label><select class="input-ctl" id="simType" onchange="runLeaveSim()"><option value="annual">Annual (14d left)</option><option value="study">Study (Escalates)</option><option value="sick">Sick (9d left)</option></select></div>
+                <div><label class="sub">Duration (Working Days)</label><input class="input-ctl" type="number" id="simDays" min="1" max="21" value="4" oninput="runLeaveSim()"></div>
+              </div>
+              <div id="simOutput" style="padding:12px;border-radius:10px;background:var(--surface-subtle);border:1px solid var(--border);font-size:0.84rem;"></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-hd"><h3>Coverage Conflict Guard (&gt;25% Unit Away)</h3><span class="badge b-red">1 Conflict</span></div>
+            <div class="panel-bd">
+              <div style="padding:12px;border-radius:10px;background:rgba(244,67,54,0.12);border:1px solid rgba(244,67,54,0.35);font-size:0.84rem;margin-bottom:12px;">
+                <strong>&#9888; School of Computing Alert:</strong> Approving overlapping leave for <strong>Adaora Okonkwo</strong> &amp; <strong>Ibrahim Danladi</strong> puts <strong>67% (2/3)</strong> of the unit away simultaneously.
+              </div>
+              <div class="row-item">
+                <div><strong>Adaora Okonkwo &mdash; Annual (5d)</strong><div class="sub">Submitted &rarr; <span style="color:#38BDF8;">HOD Review</span> &rarr; Registrar / HR</div></div>
+                <div style="display:flex;gap:6px;"><button class="btn btn-sm btn-emerald" onclick="showToast('Leave Approved','Approved at HOD level and balance updated.','success')">Approve</button><button class="btn btn-sm btn-outline" onclick="showToast('Leave Rejected','Requester notified with comment.','warning')">Reject</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: INTERACTIVE NGN PAYSLIP INSPECTOR -->
+      <section id="tab-payslips" class="hidden">
+        <div class="panel"><div class="panel-hd"><h3>12-Month YTD Earnings Trend (₦ NGN)</h3></div><div class="panel-bd"><div id="chartYtd" style="min-height:240px;"></div></div></div>
+        <div class="panel">
+          <div class="panel-hd"><h3>Published Payslips (Click Inspect for Slide-Over NGN Breakdown)</h3></div>
+          <div class="panel-bd" style="overflow-x:auto;">
+            <table class="tbl">
+              <thead><tr><th>Month</th><th>Basic Salary</th><th>Gross Pay</th><th>Deductions</th><th>Net Take-Home</th><th>Action</th></tr></thead>
+              <tbody>
+                <tr><td><strong>November 2026</strong></td><td>₦360,000</td><td>₦560,000</td><td style="color:#F44336;">-₦112,000</td><td style="color:#22C55E;"><strong>₦448,000</strong></td><td><button class="btn btn-sm" onclick="openPayslipModal('November 2026',360000,200000,58000,42000,9000,448000)">Inspect Breakdown</button></td></tr>
+                <tr><td><strong>October 2026</strong></td><td>₦360,000</td><td>₦555,000</td><td style="color:#F44336;">-₦111,200</td><td style="color:#22C55E;"><strong>₦443,800</strong></td><td><button class="btn btn-sm" onclick="openPayslipModal('October 2026',360000,195000,57200,42000,9000,443800)">Inspect Breakdown</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: 3D DIGITAL STAFF ID CARD -->
+      <section id="tab-digitalid" class="hidden">
+        <div class="panel">
+          <div class="panel-hd"><h3>My Digital Staff ID Card (Hover for 3D Tilt &middot; Click to Flip QR Back)</h3><button class="btn btn-sm" onclick="flipIdCard()">Flip Card</button></div>
+          <div class="panel-bd" style="display:flex;flex-wrap:wrap;gap:24px;align-items:center;">
+            <div id="idStage" style="perspective:1200px;width:380px;max-width:100%;height:236px;cursor:pointer;" onclick="flipIdCard()">
+              <div id="idCard3d" style="position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform 0.65s var(--ease-out);">
+                <div style="position:absolute;inset:0;backface-visibility:hidden;border-radius:16px;padding:20px;color:#fff;background:radial-gradient(circle at 85% 15%, rgba(56,189,248,0.32), transparent 50%), linear-gradient(135deg,#071A2E,#09314F,#0D3F66);border:1px solid rgba(56,189,248,0.4);display:flex;flex-direction:column;justify-content:space-between;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:0.82rem;letter-spacing:0.06em;">MIVA OPEN UNIVERSITY</strong><span class="badge b-green">VERIFIED</span></div>
+                  <div style="display:flex;align-items:center;gap:14px;">
+                    <div id="idInitials" style="width:64px;height:64px;border-radius:14px;background:#071A2E;border:2px solid #38BDF8;display:flex;align-items:center;justify-content:center;font-size:1.35rem;font-weight:800;">TA</div>
+                    <div><div id="idName" style="font-size:1.05rem;font-weight:800;">Prof. Tunde Adeyemi</div><div id="idTitle" style="font-size:0.78rem;color:#CBD5E1;">University Registrar</div><div style="font-size:0.72rem;color:#7DD3FC;">Office of the Registrar</div></div>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;font-size:0.74rem;border-top:1px solid rgba(255,255,255,0.18);padding-top:8px;">
+                    <div><span style="color:#94A3B8;">Staff ID:</span> <strong id="idCode">MIVA-2023-002</strong></div>
+                    <div><strong>Abuja Main Campus</strong></div>
+                  </div>
+                </div>
+                <div style="position:absolute;inset:0;backface-visibility:hidden;transform:rotateY(180deg);border-radius:16px;padding:18px;color:#fff;background:linear-gradient(145deg,#071A2E,#0B2542);border:1px solid rgba(56,189,248,0.4);display:flex;gap:14px;align-items:center;">
+                  <div id="demoQr" style="background:#fff;padding:7px;border-radius:10px;"></div>
+                  <div style="font-size:0.74rem;line-height:1.5;"><strong style="color:#38BDF8;">SIGNED QR VERIFICATION</strong><br>HMAC-SHA256: <code style="color:#4ADE80;">9f4c82a1e0b7d312</code><br>Emergency: HR Desk (+234 803 410 1002)<br><span style="color:#94A3B8;">1059 O.P. Fingesi Rd, Utako, Abuja</span></div>
+                </div>
+              </div>
+            </div>
+            <div style="flex:1;min-width:220px;">
+              <p style="font-weight:700;margin-bottom:6px;">Verifiable Campus Credential</p>
+              <p class="sub">Move your pointer over the ID card for 3D perspective tilt, or click to inspect the HMAC-SHA256 signed verification QR code on the reverse.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: INTERACTIVE ORG CHART & DIRECTORY -->
+      <section id="tab-directory" class="hidden">
+        <div class="panel">
+          <div class="panel-hd">
+            <h3>Staff Directory &amp; Interactive Org Chart</h3>
+            <div style="display:flex;gap:6px;">
+              <button class="tab-pill active" id="orgBtn" onclick="toggleDirMode('org')">Org Chart</button>
+              <button class="tab-pill" id="gridBtn" onclick="toggleDirMode('grid')">Card Grid</button>
+            </div>
+          </div>
+          <div class="panel-bd" id="dirContainer"></div>
+        </div>
+      </section>
+
+      <!-- TAB 7: HR/IT HELPDESK -->
+      <section id="tab-helpdesk" class="hidden">
+        <div class="panel">
+          <div class="panel-hd"><h3>HR &amp; IT Internal Service Desk</h3><button class="btn btn-sm" onclick="showToast('Ticket Logged','MIVA-HD-2026-006 created with 24h SLA timer.','success')">+ Quick Demo Ticket</button></div>
+          <div class="panel-bd">
+            <div class="row-item"><div><code>MIVA-HD-2026-001</code> <strong>Official Employment Verification Letter</strong><div class="sub">Adaora Okonkwo &middot; HR &amp; Payroll &middot; Assigned to Dr. Zainab Ibrahim</div></div><div style="display:flex;gap:6px;"><span class="badge b-amber">In Progress</span><span class="badge b-green">18h SLA left</span></div></div>
+            <div class="row-item"><div><code>MIVA-HD-2026-002</code> <strong>LMS Gradebook Sync Timeout (Jos Centre)</strong><div class="sub">Ibrahim Danladi &middot; IT &amp; LMS Support &middot; Urgent</div></div><div style="display:flex;gap:6px;"><span class="badge b-red">Urgent</span><span class="badge b-amber">3h 40m left</span></div></div>
+            <div class="row-item"><div><code>MIVA-HD-2026-004</code> <strong>Public Health Conference Study Leave Quota</strong><div class="sub">Funke Adegoke &middot; Leave &amp; Attendance</div></div><span class="badge b-green">Resolved &middot; SLA Met</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 8: POLICY E-ACKNOWLEDGEMENT -->
+      <section id="tab-policies" class="hidden">
+        <div class="panel">
+          <div class="panel-hd"><h3>University Policies &amp; Digital E-Acknowledgement</h3><span class="badge b-sky" id="policyComplianceBadge">Compliance: 72%</span></div>
+          <div class="panel-bd">
+            <div class="row-item"><div><strong>Miva Open University Staff Handbook 2026.pdf</strong> <span class="badge b-sky">v2.4</span><div class="sub">Signed by 8 / 11 staff &middot; SHA-256 audit logged</div></div><span class="badge b-green">Signed &#10003;</span></div>
+            <div class="row-item" id="pendingPolicyRow">
+              <div><strong>ICT Acceptable Use &amp; Data Protection Policy (NDPR).pdf</strong> <span class="badge b-sky">v1.3</span><div class="sub">Mandatory e-signature &middot; Due in 7 days</div></div>
+              <button class="btn btn-sm btn-emerald" onclick="signDemoPolicy()">E-Sign &amp; Acknowledge</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Mobile Bottom Navigation -->
+<nav class="mobile-nav hidden" id="mobileNav">
+  <button class="active" onclick="switchTab('overview')">Home</button>
+  <button onclick="switchTab('analytics')">BI</button>
+  <button onclick="switchTab('leave')">Leave</button>
+  <button onclick="switchTab('payslips')">Payslips</button>
+  <button onclick="document.getElementById('sidebar').classList.toggle('open')">Menu</button>
+</nav>
+
+<!-- Overlays: Command Palette, Notification Drawer, Payslip Inspector, Toasts -->
+<div class="backdrop" id="backdrop" onclick="closeOverlays()"></div>
+
+<div class="cmdk-modal" id="cmdkModal">
+  <div style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;gap:10px;align-items:center;">
+    <input id="cmdkInput" class="input-ctl" style="border:none;background:transparent;padding:0;" placeholder="Jump to module, staff, or action..." oninput="renderCmdk(this.value)">
+    <span class="kbd">ESC</span>
+  </div>
+  <div id="cmdkList" style="padding:8px;max-height:50vh;overflow-y:auto;"></div>
+</div>
+
+<aside class="drawer" id="notifDrawer">
+  <div class="panel-hd"><h3>Notifications</h3><button class="btn btn-sm btn-outline" onclick="clearNotifs()">Mark all read</button></div>
+  <div style="padding:10px 16px;display:flex;gap:6px;border-bottom:1px solid var(--border);">
+    <button class="tab-pill active" onclick="filterNotifs('all',this)">All</button>
+    <button class="tab-pill" onclick="filterNotifs('approvals',this)">Approvals</button>
+    <button class="tab-pill" onclick="filterNotifs('hr',this)">HR &amp; Payroll</button>
+    <button class="tab-pill" onclick="filterNotifs('security',this)">Security</button>
+  </div>
+  <div id="notifList" style="padding:12px 16px;overflow-y:auto;flex:1;"></div>
+</aside>
+
+<aside class="drawer" id="payslipDrawer">
+  <div class="panel-hd"><h3 id="psTitle">Payslip Breakdown</h3><button class="btn btn-sm btn-outline" onclick="closeOverlays()">&times;</button></div>
+  <div style="padding:18px;overflow-y:auto;flex:1;">
+    <div id="psDonut" style="min-height:240px;"></div>
+    <div id="psDetails" style="margin-top:12px;"></div>
+  </div>
+</aside>
+
+<div class="toast-stack" id="toastStack"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>
+const PERSONAS = {
+  super_admin: { name: 'Prof. Tunde Adeyemi', email: 'registrar@miva.university', role: 'Super Admin', title: 'University Registrar', initials: 'TA', code: 'MIVA-2023-002' },
+  admin:       { name: 'Dr. Zainab Ibrahim',  email: 'hr.director@miva.university', role: 'HR Admin', title: 'Director of Human Resources', initials: 'ZI', code: 'MIVA-2023-003' },
+  hod:         { name: 'Dr. Emeka Okafor',    email: 'hod.computing@miva.university', role: 'HOD · Computing', title: 'HOD, School of Computing', initials: 'EO', code: 'MIVA-2023-005' },
+  staff:       { name: 'Adaora Okonkwo',      email: 'a.okonkwo@miva.university', role: 'Academic Staff', title: 'Senior Lecturer, CS', initials: 'AO', code: 'MIVA-2024-007' },
+};
+let activePersona = PERSONAS.super_admin;
+
+function updateClocks() {
+  const now = new Date();
+  const t = new Intl.DateTimeFormat('en-GB', { hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false, timeZone:'Africa/Lagos' }).format(now);
+  const d = new Intl.DateTimeFormat('en-GB', { weekday:'long', day:'numeric', month:'long', year:'numeric', timeZone:'Africa/Lagos' }).format(now);
+  const lc = document.getElementById('loginClock'); if (lc) lc.textContent = t;
+  const ld = document.getElementById('loginDate'); if (ld) ld.textContent = d;
+  const wd = document.getElementById('liveWatDash'); if (wd) wd.textContent = t + ' WAT';
+}
+updateClocks(); setInterval(updateClocks, 1000);
+
+function autofillDemoRole() {
+  activePersona = PERSONAS[document.getElementById('demoRoleSelect').value] || PERSONAS.super_admin;
+  document.getElementById('loginEmail').value = activePersona.email;
+}
+function goToOtpStep() {
+  autofillDemoRole();
+  document.getElementById('otpEmailLabel').textContent = activePersona.email;
+  document.getElementById('stepCredentials').classList.add('hidden');
+  document.getElementById('stepOtp').classList.remove('hidden');
+  fillDemoOtp('202600');
+}
+function backToCreds() {
+  document.getElementById('stepOtp').classList.add('hidden');
+  document.getElementById('stepCredentials').classList.remove('hidden');
+}
+const otpBoxes = Array.from(document.querySelectorAll('#otpBoxes .otp-box'));
+function fillDemoOtp(code) {
+  String(code).split('').forEach((c, i) => { if (otpBoxes[i]) { otpBoxes[i].value = c; otpBoxes[i].classList.add('filled'); } });
+}
+otpBoxes.forEach((b, i) => {
+  b.addEventListener('input', () => { b.value = b.value.replace(/[^0-9]/g,''); b.classList.toggle('filled', !!b.value); if (b.value && otpBoxes[i+1]) otpBoxes[i+1].focus(); });
+});
+
+function completeDemoLogin() {
+  document.getElementById('loginView').classList.add('hidden');
+  document.getElementById('appView').classList.remove('hidden');
+  document.getElementById('mobileNav').classList.remove('hidden');
+  document.getElementById('topbarGreeting').textContent = 'Welcome, ' + activePersona.name;
+  document.getElementById('topbarMeta').textContent = activePersona.role + ' · Abuja Main Campus (WAT)';
+  document.getElementById('idName').textContent = activePersona.name;
+  document.getElementById('idTitle').textContent = activePersona.title;
+  document.getElementById('idInitials').textContent = activePersona.initials;
+  document.getElementById('idCode').textContent = activePersona.code;
+  setTimeout(() => { initMap(); initQr(); renderDirectory('org'); runLeaveSim(); }, 60);
+  showToast('Signed In (2FA Verified)', 'Logged in as ' + activePersona.name, 'success');
+}
+function signOutDemo() {
+  document.getElementById('appView').classList.add('hidden');
+  document.getElementById('mobileNav').classList.add('hidden');
+  document.getElementById('loginView').classList.remove('hidden');
+  backToCreds();
+}
+
+function switchTab(id) {
+  document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+  document.getElementById('tab-' + id)?.classList.remove('hidden');
+  document.querySelectorAll('#sidebarNav .nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+  document.getElementById('sidebar').classList.remove('open');
+  if (id === 'analytics') initBiCharts();
+  if (id === 'payslips') initYtdChart();
+  if (id === 'overview' && demoMap) setTimeout(() => demoMap.invalidateSize(), 100);
+}
+
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const next = cur === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', next);
+  showToast('Theme Switched', 'Active appearance: ' + next.toUpperCase(), 'info');
+}
+
+function showToast(title, msg, type = 'info') {
+  const s = document.getElementById('toastStack');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.style.borderLeftColor = type === 'success' ? '#22C55E' : (type === 'warning' ? '#F59E0B' : '#38BDF8');
+  el.innerHTML = '<strong>' + title + '</strong><div class="sub">' + msg + '</div>';
+  s.appendChild(el);
+  setTimeout(() => el.remove(), 3800);
+}
+
+/* ── Leaflet 4-Campus Geofence Radar ────────────── */
+let demoMap = null, userDot = null, insideGeofence = true;
+const CAMPUSES = [
+  { name: 'Abuja Main Campus (Utako)', lat: 9.0643, lng: 7.4426 },
+  { name: 'Lagos Study Centre (Yaba)', lat: 6.5095, lng: 3.3781 },
+  { name: 'Port Harcourt Centre (GRA)', lat: 4.8242, lng: 6.9936 },
+  { name: 'Jos Study Centre', lat: 9.9167, lng: 8.8833 },
+];
+function initMap() {
+  if (demoMap || typeof L === 'undefined') return;
+  demoMap = L.map('demoLeafletMap', { scrollWheelZoom: false }).setView([9.0643, 7.4426], 16);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(demoMap);
+  CAMPUSES.forEach(c => {
+    L.circle([c.lat, c.lng], { radius: 150, color: '#38BDF8', fillColor: '#09314F', fillOpacity: 0.24, weight: 2 }).addTo(demoMap);
+    L.circleMarker([c.lat, c.lng], { radius: 6, color: '#F44336', fillColor: '#F44336', fillOpacity: 1 }).addTo(demoMap).bindPopup('<strong>' + c.name + '</strong><br>150m geofence');
+  });
+  simulateGps(9.06438, 7.44265, 14);
+}
+function focusDemoCampus(lat, lng) { if (demoMap) demoMap.flyTo([lat, lng], 16, { duration: 0.7 }); }
+function simulateGps(lat, lng, acc) {
+  if (!demoMap) return;
+  const dist = Math.round(Math.hypot((lat - 9.0643) * 111320, (lng - 7.4426) * 110000));
+  insideGeofence = dist <= 150;
+  if (userDot) demoMap.removeLayer(userDot);
+  userDot = L.circleMarker([lat, lng], { radius: 7, color: '#fff', weight: 2, fillColor: insideGeofence ? '#22C55E' : '#F44336', fillOpacity: 1 }).addTo(demoMap);
+  demoMap.flyTo([lat, lng], 16, { duration: 0.6 });
+  const b = document.getElementById('geoStatusBadge');
+  b.className = 'badge ' + (insideGeofence ? 'b-green' : 'b-red');
+  b.textContent = insideGeofence ? `Inside Abuja (${dist}m) ✓` : `Outside Geofence (${dist}m)`;
+  document.getElementById('punchMsg').textContent = insideGeofence
+    ? `Verified inside 150m geofence (±${acc}m GPS). Ready to punch.`
+    : `Blocked: You are ${dist}m from Abuja Main Campus (150m limit).`;
+}
+function demoPunch(dir) {
+  if (!insideGeofence) { showToast('Geofence Blocked', 'Move within 150m of a Miva campus to punch ' + dir + '.', 'warning'); return; }
+  if (dir === 'in') {
+    document.getElementById('demoPunchIn').disabled = true;
+    document.getElementById('demoPunchOut').disabled = false;
+    document.getElementById('punchMsg').innerHTML = 'Punched in at <strong>Abuja Main Campus</strong> <span class="badge b-green">On Time</span>';
+    showToast('Punched In', 'SHA-256 device & 150m geofence verified.', 'success');
+  } else {
+    document.getElementById('demoPunchOut').disabled = true;
+    document.getElementById('punchMsg').innerHTML = 'Shift complete for today &#10003;';
+    showToast('Punched Out', 'Attendance log recorded for today.', 'success');
+  }
+}
+
+/* ── ApexCharts: BI Studio & YTD Payslips ───────── */
+let biInit = false, ytdInit = false, psChart = null;
+function initBiCharts() {
+  if (biInit || typeof ApexCharts === 'undefined') return; biInit = true;
+  new ApexCharts(document.querySelector('#chartAttTrend'), {
+    chart: { type: 'area', height: 260, toolbar: { show: false }, foreColor: '#94A3B8', background: 'transparent' },
+    series: [{ name: 'On Time', data: [9,10,8,10,11,9,10] }, { name: 'Late', data: [1,0,2,1,0,2,1] }],
+    xaxis: { categories: ['Mon','Tue','Wed','Thu','Fri','Mon','Tue'] },
+    colors: ['#22C55E', '#F44336'], stroke: { curve: 'smooth', width: 2.5 }
+  }).render();
+  new ApexCharts(document.querySelector('#chartPayroll'), {
+    chart: { type: 'donut', height: 260, foreColor: '#94A3B8', background: 'transparent' },
+    labels: ['Registrar & Admin', 'School of Computing', 'Management', 'HR & Finance', 'ICT & Health'],
+    series: [1910000, 1795000, 1188000, 1685000, 1034000],
+    colors: ['#09314F','#38BDF8','#22C55E','#D97706','#F44336'], legend: { position: 'bottom' }
+  }).render();
+}
+function initYtdChart() {
+  if (ytdInit || typeof ApexCharts === 'undefined') return; ytdInit = true;
+  new ApexCharts(document.querySelector('#chartYtd'), {
+    chart: { type: 'area', height: 240, toolbar: { show: false }, foreColor: '#94A3B8', background: 'transparent' },
+    series: [{ name: 'Gross Pay (₦)', data: [520000,525000,555000,560000,560000,560000] }, { name: 'Net Pay (₦)', data: [416600,420900,443800,448000,448000,448000] }],
+    xaxis: { categories: ['Jun','Jul','Aug','Sep','Oct','Nov'] },
+    colors: ['#38BDF8','#22C55E'], stroke: { curve: 'smooth', width: 2.5 }
+  }).render();
+}
+function openPayslipModal(month, basic, allow, tax, pen, nhf, net) {
+  document.getElementById('psTitle').textContent = month + ' Payslip';
+  document.getElementById('backdrop').classList.add('open');
+  document.getElementById('payslipDrawer').classList.add('open');
+  if (psChart) psChart.destroy();
+  psChart = new ApexCharts(document.querySelector('#psDonut'), {
+    chart: { type: 'donut', height: 240, foreColor: '#94A3B8', background: 'transparent' },
+    labels: ['Basic','Allowances','PAYE Tax','Pension','NHF'],
+    series: [basic, allow, tax, pen, nhf],
+    colors: ['#09314F','#38BDF8','#F44336','#D97706','#8B5CF6'], legend: { position: 'bottom' }
+  });
+  psChart.render();
+  document.getElementById('psDetails').innerHTML =
+    `<div class="row-item"><span class="sub">Basic Salary</span><strong>₦${basic.toLocaleString()}</strong></div>` +
+    `<div class="row-item"><span class="sub">Allowances (Housing/Transport)</span><strong>₦${allow.toLocaleString()}</strong></div>` +
+    `<div class="row-item"><span class="sub">PAYE Tax</span><strong style="color:#F44336;">-₦${tax.toLocaleString()}</strong></div>` +
+    `<div class="row-item"><span class="sub">Pension + NHF</span><strong style="color:#D97706;">-₦${(pen+nhf).toLocaleString()}</strong></div>` +
+    `<div class="row-item"><span class="sub">Net Take-Home</span><strong style="color:#22C55E;">₦${net.toLocaleString()}</strong></div>`;
+}
+
+/* ── Leave Simulator, 3D ID Card, Directory, Policy ─ */
+function runLeaveSim() {
+  const t = document.getElementById('simType').value;
+  const d = parseInt(document.getElementById('simDays').value || '1', 10);
+  const esc = d > 5 || t === 'study';
+  const b = document.getElementById('simEscBadge');
+  b.className = 'badge ' + (esc ? 'b-amber' : 'b-green');
+  b.textContent = esc ? 'Escalates to Registrar' : 'HOD Direct Approval';
+  document.getElementById('simOutput').innerHTML = `Projected deduction: <strong>${d} working day(s)</strong> (Nigerian public holidays excluded). ` +
+    (esc ? '<span style="color:#F59E0B;">Requires Registrar final sign-off after HOD approval.</span>' : '<span style="color:#22C55E;">Eligible for direct HOD sign-off.</span>');
+}
+
+let idFlipped = false, qrDone = false;
+function initQr() {
+  if (qrDone || typeof QRCode === 'undefined') return; qrDone = true;
+  new QRCode(document.getElementById('demoQr'), { text: 'MIVA-VERIFIED-ID:9f4c82a1e0b7d312', width: 108, height: 108, colorDark: '#071A2E', colorLight: '#FFFFFF' });
+}
+function flipIdCard() { idFlipped = !idFlipped; document.getElementById('idCard3d').style.transform = idFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)'; }
+document.getElementById('idStage')?.addEventListener('mousemove', e => {
+  const r = e.currentTarget.getBoundingClientRect();
+  const rx = ((e.clientY - r.top) / r.height - 0.5) * -14;
+  const ry = ((e.clientX - r.left) / r.width - 0.5) * 16;
+  document.getElementById('idCard3d').style.transform = `rotateX(${rx.toFixed(1)}deg) rotateY(${((idFlipped?180:0)+ry).toFixed(1)}deg)`;
+});
+document.getElementById('idStage')?.addEventListener('mouseleave', () => {
+  document.getElementById('idCard3d').style.transform = idFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)';
+});
+
+const STAFF = [
+  { name:'Prof. Tunde Adeyemi', title:'University Registrar', unit:'Office of the Registrar', campus:'Abuja', status:'On Campus', cls:'b-green', tier:'exec' },
+  { name:'Dr. Zainab Ibrahim',  title:'Director of HR', unit:'Human Resources', campus:'Abuja', status:'On Campus', cls:'b-green', tier:'hod' },
+  { name:'Dr. Emeka Okafor',    title:'HOD, School of Computing', unit:'School of Computing', campus:'Abuja', status:'On Campus', cls:'b-green', tier:'hod' },
+  { name:'Adaora Okonkwo',      title:'Senior Lecturer, CS', unit:'School of Computing', campus:'Abuja', status:'On Campus', cls:'b-green', tier:'staff' },
+  { name:'Ibrahim Danladi',     title:'Lecturer I, Cybersecurity', unit:'School of Computing', campus:'Jos', status:'On Leave', cls:'b-amber', tier:'staff' },
+  { name:'Ngozi Eze',           title:'Lagos Centre Coordinator', unit:'Communication & Media', campus:'Lagos', status:'On Campus', cls:'b-green', tier:'staff' },
+];
+function toggleDirMode(m) {
+  document.getElementById('orgBtn').classList.toggle('active', m === 'org');
+  document.getElementById('gridBtn').classList.toggle('active', m === 'grid');
+  renderDirectory(m);
+}
+function renderDirectory(mode) {
+  const c = document.getElementById('dirContainer');
+  if (mode === 'grid') {
+    c.innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;">' +
+      STAFF.map(s => `<div style="padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-subtle);"><div style="display:flex;justify-content:space-between;align-items:center;"><strong>${s.name}</strong><span class="badge ${s.cls}">${s.status}</span></div><div class="sub" style="margin-top:4px;">${s.title} &middot; ${s.campus}</div></div>`).join('') + '</div>';
+  } else {
+    c.innerHTML = `<div style="text-align:center;margin-bottom:14px;"><span class="badge b-sky">Executive Leadership</span><div style="display:inline-block;margin-top:8px;padding:12px 22px;border-radius:12px;border:1px solid var(--border-strong);background:var(--surface-subtle);"><strong>Prof. Tunde Adeyemi</strong><div class="sub">University Registrar &middot; Abuja</div></div></div>` +
+      '<div class="grid-2">' +
+      `<div style="padding:14px;border-radius:12px;border:1px solid var(--border);"><strong>School of Computing</strong><div class="row-item"><span>Dr. Emeka Okafor <span class="badge b-sky">HOD</span></span><span class="badge b-green">On Campus</span></div><div class="row-item"><span>Adaora Okonkwo</span><span class="badge b-green">On Campus</span></div><div class="row-item"><span>Ibrahim Danladi (Jos)</span><span class="badge b-amber">On Leave</span></div></div>` +
+      `<div style="padding:14px;border-radius:12px;border:1px solid var(--border);"><strong>People &amp; Study Centres</strong><div class="row-item"><span>Dr. Zainab Ibrahim <span class="badge b-sky">Director</span></span><span class="badge b-green">On Campus</span></div><div class="row-item"><span>Ngozi Eze (Lagos)</span><span class="badge b-green">On Campus</span></div></div></div>`;
+  }
+}
+
+function signDemoPolicy() {
+  document.getElementById('pendingPolicyRow').innerHTML = '<div><strong>ICT Acceptable Use &amp; Data Protection Policy (NDPR).pdf</strong> <span class="badge b-sky">v1.3</span><div class="sub">Digitally signed just now &middot; SHA-256 audit logged</div></div><span class="badge b-green">Signed &#10003;</span>';
+  document.getElementById('policyComplianceBadge').textContent = 'Compliance: 82%';
+  showToast('Policy E-Signed', 'Your digital acknowledgement has been timestamped in the audit log.', 'success');
+}
+
+/* ── Command Palette & Notifications ────────────── */
+const CMDK_ITEMS = [
+  { label: 'Overview & 4-Campus Geofence Radar', sub: 'Punch In / Out', tab: 'overview' },
+  { label: 'Executive BI & Predictive Analytics Studio', sub: 'ApexCharts & Anomalies', tab: 'analytics' },
+  { label: 'Visual Leave Planner & Coverage Guard', sub: 'Balance Simulator', tab: 'leave' },
+  { label: 'NGN Payslip Breakdown Inspector', sub: 'YTD Chart & Donut', tab: 'payslips' },
+  { label: 'My 3D Digital Staff ID Card', sub: 'Tilt & Signed QR', tab: 'digitalid' },
+  { label: 'Staff Directory & Visual Org Chart', sub: 'Live Campus Status', tab: 'directory' },
+  { label: 'HR & IT Internal Service Desk', sub: 'SLA Ticket Queue', tab: 'helpdesk' },
+  { label: 'Policies & Digital E-Acknowledgement', sub: 'Compliance Signing', tab: 'policies' },
+];
+function openCmdk() { document.getElementById('backdrop').classList.add('open'); document.getElementById('cmdkModal').classList.add('open'); renderCmdk(''); setTimeout(() => document.getElementById('cmdkInput').focus(), 20); }
+function renderCmdk(q) {
+  const f = CMDK_ITEMS.filter(i => i.label.toLowerCase().includes(q.toLowerCase()) || i.sub.toLowerCase().includes(q.toLowerCase()));
+  document.getElementById('cmdkList').innerHTML = f.map(i => `<div class="cmdk-item" onclick="switchTab('${i.tab}');closeOverlays();"><span>${i.label}</span><span class="sub">${i.sub}</span></div>`).join('');
+}
+const NOTIFS = [
+  { cat:'approvals', msg:'Study leave (7d) from Ibrahim Danladi awaits Registrar final sign-off.', time:'2h ago' },
+  { cat:'hr', msg:'November 2026 NGN payslip published and ready to inspect.', time:'5h ago' },
+  { cat:'security', msg:'Action Required: E-acknowledge NDPR ICT Policy v1.3.', time:'1d ago' },
+  { cat:'approvals', msg:'Coverage Conflict: School of Computing >25% away next week.', time:'1d ago' },
+];
+function openNotifDrawer() { document.getElementById('backdrop').classList.add('open'); document.getElementById('notifDrawer').classList.add('open'); renderNotifs('all'); }
+function filterNotifs(cat, btn) { btn.parentElement.querySelectorAll('.tab-pill').forEach(b => b.classList.remove('active')); btn.classList.add('active'); renderNotifs(cat); }
+function renderNotifs(cat) {
+  const rows = cat === 'all' ? NOTIFS : NOTIFS.filter(n => n.cat === cat);
+  document.getElementById('notifList').innerHTML = rows.map(n => `<div class="row-item"><div><div style="font-size:0.84rem;">${n.msg}</div><div class="sub">${n.time}</div></div></div>`).join('');
+}
+function clearNotifs() { document.getElementById('notifBadge').style.display = 'none'; showToast('Cleared','All notifications marked as read.','success'); }
+function closeOverlays() {
+  document.getElementById('backdrop').classList.remove('open');
+  document.getElementById('cmdkModal').classList.remove('open');
+  document.getElementById('notifDrawer').classList.remove('open');
+  document.getElementById('payslipDrawer').classList.remove('open');
+}
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdk(); }
+  if (e.key === 'Escape') closeOverlays();
+});
+</script>
+</body>
+</html>
